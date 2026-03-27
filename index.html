@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-K0T6TXWBRE"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-K0T6TXWBRE');
+</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Math Hero: Digimon Legend</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <style>
+        :root {
+            --primary-bg: #def3ff;
+            --ui-bg: #f8f8f8;
+            --hp-green: #70f8a8;
+        }
+
+        html, body { 
+            height: 100%; width: 100%; margin: 0; padding: 0; 
+            overflow: hidden; background: #1a1a1a;
+            -webkit-user-select: none; user-select: none;
+        }
+
+        #game-container { 
+            width: 100%; height: 100%; max-width: 1000px; margin: 0 auto; 
+            position: relative; background: var(--primary-bg); overflow: hidden; 
+            display: flex; flex-direction: column;
+            border: 4px solid #fff; box-sizing: border-box;
+        }
+
+        .screen { 
+            display: none; height: 100%; width: 100%; box-sizing: border-box; 
+            flex-direction: column; align-items: center; justify-content: center; 
+            position: absolute; top: 0; left: 0; padding: 15px;
+            padding-top: env(safe-area-inset-top);
+        }
+
+        /* 戰鬥區域：彈性縮放 */
+        #battle-area { 
+            position: relative; flex: 1; width: 100%; 
+            background: linear-gradient(to bottom, #def3ff 50%, #78c850 50%); 
+            overflow: hidden;
+        }
+
+        /* UI 操作區：高度百分比化以適應 Android */
+        #ui-area { 
+            width: 100%; height: 28%; max-height: 200px; min-height: 140px;
+            background: var(--ui-bg); border-top: 5px double #000; 
+            display: flex; flex-shrink: 0; box-sizing: border-box;
+        }
+
+        /* 應用題：靈活縮放字體 */
+        #question-box { 
+            flex: 1.2; padding: 10px; color: #000; 
+            /* 隨螢幕高度縮放，最小 14px，最大 22px */
+            font-size: clamp(14px, 3.5vh, 22px); 
+            font-weight: bold; display: flex; align-items: center; 
+            justify-content: center; line-height: 1.3; text-align: center;
+            word-wrap: break-word; overflow: hidden;
+        }
+
+        #ans-grid { 
+            flex: 1; display: grid; grid-template-columns: 1fr 1fr; 
+            grid-template-rows: 1fr 1fr; gap: 6px; padding: 10px; 
+            height: 100%; box-sizing: border-box;
+        }
+
+        .ans-btn { 
+            background: #fff; border: 3px solid #555; 
+            font-size: clamp(18px, 4vh, 28px); 
+            font-weight: bold; cursor: pointer; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            -webkit-appearance: none;
+        }
+
+        /* 狀態與精靈 */
+        .status-box { 
+            background: #fffef0; color: #333; padding: 6px; border: 3px solid #444; 
+            position: absolute; width: 38%; max-width: 170px; border-radius: 0 10px 0 10px; 
+            text-align: left; font-size: clamp(10px, 2vh, 13px); z-index: 10;
+        }
+        #enemy-status { top: 8%; left: 5%; }      
+        #player-status { bottom: 5%; right: 5%; } 
+
+        .sprite { position: absolute; z-index: 6; transition: 0.5s; width: 30%; max-width: 180px; }
+        #boss-sprite { top: 12%; right: 8%; }     
+        #hero-sprite { bottom: 0%; left: 8%; }  
+        .sprite svg { width: 100%; height: auto; }
+
+        .hero-option { 
+            cursor: pointer; background: white; border-radius: 12px; 
+            padding: 8px; width: 25vw; max-width: 90px; border: 3px solid #ffcb05; 
+            display: flex; flex-direction: column; align-items: center; margin: 5px;
+        }
+        .hero-option svg { width: 100%; height: auto; }
+
+        #combo-tag { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); font-size: clamp(22px, 5vh, 36px); color: #ffcb05; text-shadow: 2px 2px #000; z-index: 100; display: none; }
+        #ultimate-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #ff4500; color: white; border: 4px solid white; border-radius: 50px; font-size: 18px; font-weight: bold; padding: 12px 24px; cursor: pointer; display: none; z-index: 101; animation: pulse 0.5s infinite; }
+        
+        .btn-style { padding: 10px 20px; font-size: clamp(16px, 3vh, 20px); cursor: pointer; background: #ffcb05; border: 3px solid white; margin: 5px; font-weight: bold; border-radius: 12px; color: black; }
+        .hp-bar-bg { background: #444; height: 8px; border-radius: 10px; margin-top: 3px; overflow: hidden; border: 1px solid #000; }
+        .hp-fill { height: 100%; width: 100%; background: var(--hp-green); transition: 0.5s; }
+
+        @keyframes pulse { 0% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.1); } }
+        .evo-flash-anim { animation: flash-white 0.1s infinite; }
+        @keyframes flash-white { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+        .defeat-anim { transform: translateY(80px) rotate(25deg) !important; opacity: 0 !important; }
+        .hit-boss { animation: shake 0.2s; filter: brightness(2) saturate(5); }
+        @keyframes shake { 0%, 100% { transform: translate(0,0); } 25% { transform: translate(5px,5px); } 75% { transform: translate(-5px,-5px); } }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="combo-tag">Combo x0</div>
+    <button id="ultimate-btn" onclick="useUltimate()">🔥 ULTIMATE 🔥</button>
+
+    <div id="selection-screen" class="screen" style="display: flex;">
+        <h1 style="color:#ffcb05; font-size: clamp(28px, 8vh, 45px); margin: 0 0 10px 0;">MATH HERO</h1>
+        <input type="text" id="p-name-in" style="padding:10px; font-size:16px; border-radius:8px; margin-bottom:15px; width: 70%; border:2px solid #333;" placeholder="NAME...">
+        <div style="display:flex; justify-content: center; width: 100%;">
+            <div class="hero-option" onclick="selectHero('pichu')"><svg viewBox="0 0 100 100" style="transform:scale(0.8)"><circle cx="50" cy="50" r="35" fill="#f8e65e"/><circle cx="35" cy="45" r="4"/><circle cx="65" cy="45" r="4"/></svg><b>PICHU</b></div>
+            <div class="hero-option" onclick="selectHero('eevee')"><svg viewBox="0 0 100 100"><ellipse cx="50" cy="55" rx="35" ry="30" fill="#a67c52"/><circle cx="40" cy="50" r="4"/><circle cx="60" cy="50" r="4"/></svg><b>EEVEE</b></div>
+            <div class="hero-option" onclick="selectHero('gastly')"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="#4a148c"/><circle cx="40" cy="45" r="4" fill="white"/><circle cx="60" cy="45" r="4" fill="white"/></svg><b>GASTLY</b></div>
+        </div>
+    </div>
+
+    <div id="level-screen" class="screen">
+        <h1 style="color:white; margin-bottom: 15px;">DIFFICULTY</h1>
+        <button class="btn-style" onclick="startGame(20)">ROOKIE (0-20)</button>
+        <button class="btn-style" onclick="startGame(40)">ELITE (0-40)</button>
+        <button class="btn-style" onclick="startGame(100)">LEGEND (0-100)</button>
+    </div>
+
+    <div id="battle-screen" class="screen" style="padding: 0;">
+        <div id="battle-area">
+            <button class="btn-style" style="position:absolute; top:8px; right:8px; font-size:11px; padding:6px; z-index:100; margin:0;" onclick="location.reload()">QUIT</button>
+            <div id="enemy-status" class="status-box"><b id="boss-name-tag">BOSS</b><div class="hp-bar-bg"><div id="boss-hp" class="hp-fill"></div></div></div>
+            <div id="boss-sprite" class="sprite"></div>
+            <div id="player-status" class="status-box"><b id="display-name">HERO</b><div class="hp-bar-bg"><div id="hero-hp" class="hp-fill"></div></div></div>
+            <div id="hero-sprite" class="sprite"></div>
+        </div>
+        <div id="ui-area">
+            <div id="question-box">?</div>
+            <div id="ans-grid"><button class="ans-btn" onclick="checkAns(this)"></button><button class="ans-btn" onclick="checkAns(this)"></button><button class="ans-btn" onclick="checkAns(this)"></button><button class="ans-btn" onclick="checkAns(this)"></button></div>
+        </div>
+    </div>
+
+    <div id="victory-screen" class="screen"><h1>VICTORY!</h1><button class="btn-style" onclick="nextRound()">KEEP GOING</button><button class="btn-style" onclick="location.reload()">MENU</button></div>
+    <div id="defeat-screen" class="screen"><h1>DEFEATED!</h1><button class="btn-style" onclick="resetBattle(); document.getElementById('defeat-screen').style.display='none';">RETRY</button><button class="btn-style" onclick="location.reload()">MENU</button></div>
+    <div id="stone-screen" class="screen"><h1 style="color:gold">EVOLUTION CHOICE</h1><button class="btn-style" onclick="evolveEevee('flareon')">FIRE</button><button class="btn-style" onclick="evolveEevee('jolteon')">THUNDER</button><button class="btn-style" onclick="evolveEevee('vaporeon')">WATER</button></div>
+    <div id="evolving-screen" class="screen"><h1 id="evo-text">EVOLVING...</h1><div id="evo-hero-display" class="sprite" style="position:relative; margin:auto; width:180px; height:180px;"></div></div>
+</div>
+
+<script>
+const SVGs = {
+    pichu: `<svg viewBox="0 0 100 100" style="transform:scale(0.85)"><circle cx="50" cy="50" r="35" fill="#f8e65e"/><circle cx="35" cy="45" r="4"/><circle cx="65" cy="45" r="4"/></svg>`,
+    pikachu: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="#ffd700"/><circle cx="30" cy="45" r="5"/><circle cx="70" cy="45" r="5"/><circle cx="22" cy="65" r="8" fill="red"/><circle cx="78" cy="65" r="8" fill="red"/></svg>`,
+    raichu: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#e67e22"/><circle cx="35" cy="45" r="6"/><circle cx="65" cy="45" r="6"/><circle cx="20" cy="65" r="10" fill="#f1c40f"/></svg>`,
+    eevee: `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="55" rx="35" ry="30" fill="#a67c52"/><circle cx="40" cy="50" r="4"/><circle cx="60" cy="50" r="4"/></svg>`,
+    flareon: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#e74c3c"/><path d="M20 20 L50 40 L80 20" fill="#f1c40f"/></svg>`,
+    jolteon: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#f1c40f"/><path d="M10 10 L30 40 M90 10 L70 40" stroke="white" stroke-width="8"/></svg>`,
+    vaporeon: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#3498db"/><path d="M10 50 L30 40" stroke="#2ecc71" stroke-width="10"/></svg>`,
+    gastly: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="#4a148c"/><circle cx="40" cy="45" r="4" fill="white"/><circle cx="60" cy="45" r="4" fill="white"/></svg>`,
+    haunter: `<svg viewBox="0 0 100 100"><path d="M20 50 L50 20 L80 50 L50 80 Z" fill="#6a1b9a"/><circle cx="40" cy="45" r="5" fill="red"/><circle cx="60" cy="45" r="5" fill="red"/></svg>`,
+    gengar: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#4a148c"/><circle cx="35" cy="40" r="6" fill="red"/><circle cx="65" cy="40" r="6" fill="red"/></svg>`,
+    boss: `<svg viewBox="0 0 100 100"><rect x="25" y="25" width="50" height="50" fill="#2c3e50"/><circle cx="40" cy="40" r="6" fill="red"/><circle cx="60" cy="40" r="6" fill="red"/></svg>`
+};
+
+let p = { name: "CHALLENGER", hp: 100, wins: 0, combo: 0, ulti: 0, hero: 'pichu' };
+let e = { hp: 100 };
+let ans = 0, diffLimit = 20;
+
+function selectHero(h) { 
+    p.hero = h; 
+    let inputName = document.getElementById('p-name-in').value;
+    if(inputName) p.name = inputName.toUpperCase();
+    document.getElementById('display-name').innerText = p.name;
+    document.getElementById('selection-screen').style.display = 'none'; 
+    document.getElementById('level-screen').style.display = 'flex'; 
+}
+
+function startGame(d) { diffLimit = d; document.getElementById('level-screen').style.display = 'none'; document.getElementById('battle-screen').style.display = 'flex'; resetBattle(); }
+
+function generate() {
+    let a = Math.floor(Math.random() * (diffLimit/2 + 1)), b = Math.floor(Math.random() * (diffLimit/2 + 1));
+    let op = Math.random() > 0.5 ? '+' : '-';
+    if(op === '-' && a < b) [a, b] = [b, a];
+    ans = op === '+' ? a + b : a - b;
+    let isW = Math.random() > 0.7;
+    if(isW) {
+        let act = (op === '+') ? "gained" : "lost";
+        document.getElementById('question-box').innerText = `Hero had ${a} items and ${act} ${b}. Total?`;
+    } else {
+        document.getElementById('question-box').innerText = `${a} ${op} ${b} = ?`;
+    }
+    let s = new Set([ans]);
+    while(s.size < 4) { let w = ans + Math.floor(Math.random()*11)-5; if(w>=0 && w!==ans) s.add(w); }
+    let v = Array.from(s).sort(() => Math.random() - 0.5);
+    document.querySelectorAll('.ans-btn').forEach((b, i) => b.innerText = v[i]);
+}
+
+function checkAns(btn) {
+    if(parseInt(btn.innerText) === ans) {
+        e.hp -= (34 + p.combo*2); p.combo++;
+        if(p.combo >= 10) { p.ulti++; p.combo = 0; updateUlti(); }
+        document.getElementById('boss-sprite').classList.add('hit-boss');
+        setTimeout(() => document.getElementById('boss-sprite').classList.remove('hit-boss'), 200);
+    } else { p.hp -= 25; p.combo = 0; }
+    updateUI(); handleDeath();
+}
+
+function handleDeath() {
+    if(e.hp <= 0) { document.getElementById('boss-sprite').classList.add('defeat-anim'); setTimeout(() => document.getElementById('victory-screen').style.display='flex', 800); }
+    else if(p.hp <= 0) { document.getElementById('hero-sprite').classList.add('defeat-anim'); setTimeout(() => document.getElementById('defeat-screen').style.display='flex', 800); }
+    else generate();
+}
+
+function updateUI() {
+    document.getElementById('hero-hp').style.width = p.hp + "%";
+    document.getElementById('boss-hp').style.width = Math.max(0, e.hp) + "%";
+    document.getElementById('hero-sprite').innerHTML = SVGs[p.hero];
+    document.getElementById('boss-sprite').innerHTML = SVGs.boss;
+    let tag = document.getElementById('combo-tag');
+    if(p.combo >= 2) { tag.innerText = `Combo x${p.combo}`; tag.style.display = 'block'; } else tag.style.display = 'none';
+}
+
+function updateUlti() { let u = document.getElementById('ultimate-btn'); u.innerText = `🔥 ULTIMATE (${p.ulti}) 🔥`; u.style.display = p.ulti > 0 ? 'block' : 'none'; }
+function useUltimate() { if(p.ulti > 0) { e.hp -= 50; p.ulti--; p.combo = 0; updateUlti(); updateUI(); handleDeath(); } }
+
+function nextRound() {
+    p.wins++; document.getElementById('victory-screen').style.display = 'none';
+    if(p.hero === 'pichu' && p.wins === 2) triggerEvo('pikachu');
+    else if(p.hero === 'pikachu' && p.wins === 4) triggerEvo('raichu');
+    else if(p.hero === 'gastly' && p.wins === 2) triggerEvo('haunter');
+    else if(p.hero === 'haunter' && p.wins === 4) triggerEvo('gengar');
+    else if(p.hero === 'eevee' && p.wins === 4) document.getElementById('stone-screen').style.display = 'flex';
+    else resetBattle();
+}
+
+function triggerEvo(newH) {
+    const s = document.getElementById('evolving-screen'), d = document.getElementById('evo-hero-display');
+    s.style.display = 'flex'; d.innerHTML = SVGs[p.hero];
+    setTimeout(() => { d.classList.add('evo-flash-anim'); setTimeout(() => { d.innerHTML = SVGs[newH]; d.classList.remove('evo-flash-anim'); setTimeout(() => { p.hero = newH; s.style.display = 'none'; resetBattle(); }, 1000); }, 1500); }, 500);
+}
+
+function evolveEevee(stone) { document.getElementById('stone-screen').style.display = 'none'; triggerEvo(stone); }
+function resetBattle() { p.hp = 100; e.hp = 100; document.querySelectorAll('.sprite').forEach(s => s.classList.remove('defeat-anim')); updateUI(); generate(); }
+</script>
+</body>
+</html>
